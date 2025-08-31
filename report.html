@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LeafGuard - Reports</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Anime.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+
+  <!-- jsPDF + AutoTable -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    /* Background gradient */
+    body {
+      background: linear-gradient(-45deg, #022c22, #065f46, #000000, #052e16);
+      background-size: 400% 400%;
+      animation: gradientShift 12s ease infinite;
+    }
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    /* Particle canvas */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0; /* behind content */
+      pointer-events: none;
+      background: transparent !important;
+}
+  </style>
+</head>
+<body class="text-gray-200 font-sans">
+
+  <!-- Particle background -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Navbar -->
+  <nav class="fixed top-0 left-0 right-0 bg-black/60 backdrop-blur-md z-50 shadow-md">
+    <div class="max-w-7xl mx-auto flex items-center justify-between px-6 py-3">
+      <a href="new.html" class="text-2xl font-bold tracking-wide text-white">LeafGuard 🌿</a>
+      <div class="hidden md:flex items-center gap-6">
+        <a class="nav-link text-gray-200" href="/researcher_dashboard">Home</a>
+        <a class="nav-link text-gray-200" href="/report">Report</a>
+        <a class="nav-link text-gray-200" href="/feedback">Feedback Request</a>
+        <a class="nav-link text-gray-200" href="/about2">About</a>
+        <a class="nav-link text-gray-200" href="/contact2">Contact</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="pt-24 px-6 max-w-7xl mx-auto">
+    <h1 class="text-3xl font-bold text-green-400 mb-6">Disease Reports</h1>
+
+    <!-- Controls -->
+    <div class="flex flex-wrap gap-3 mb-4">
+      <input id="searchInput" type="text" placeholder="Search..." 
+        class="px-3 py-2 rounded-md bg-neutral-900 text-gray-200 border border-gray-700">
+      <button onclick="addReport()" class="bg-green-600 px-4 py-2 rounded-md hover:bg-green-700">Add</button>
+      <button onclick="downloadPDF()" class="bg-blue-600 px-4 py-2 rounded-md hover:bg-blue-700">Download PDF</button>
+    </div>
+
+    <!-- Report Table -->
+    <div class="overflow-x-auto bg-neutral-900 rounded-lg shadow-lg">
+      <table id="reportTable" class="min-w-full text-sm text-left text-gray-300">
+        <thead class="bg-green-700 text-white">
+          <tr>
+            <th class="px-4 py-2">Farmer Username</th>
+            <th class="px-4 py-2">Uploaded Disease</th>
+            <th class="px-4 py-2">Confidence %</th>
+            <th class="px-4 py-2">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="reportBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer class="mt-8 py-3 text-center text-xs text-gray-400">
+    © 2025 LeafGuard • Built by Group 4
+  </footer>
+
+  <script>
+    // Demo data
+    let reports = [
+      { username: "farmerA", disease: "Leaf Blast", confidence: 87 },
+      { username: "farmerB", disease: "Brown Spot", confidence: 65 },
+      { username: "farmerC", disease: "Sheath Blight", confidence: 92 },
+      { username: "farmerD", disease: "Bacterial Blight", confidence: 74 }
+    ];
+
+    // Render table
+    function renderTable(data = reports) {
+      const body = document.getElementById("reportBody");
+      body.innerHTML = "";
+      data.forEach((r, i) => {
+        body.innerHTML += `
+          <tr class="border-b border-gray-700">
+            <td class="px-4 py-2">${r.username}</td>
+            <td class="px-4 py-2">${r.disease}</td>
+            <td class="px-4 py-2">${r.confidence}%</td>
+            <td class="px-4 py-2">
+              <button onclick="editReport(${i})" class="text-yellow-400 hover:text-yellow-500 mr-2">Edit</button>
+              <button onclick="deleteReport(${i})" class="text-red-400 hover:text-red-500">Delete</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+    renderTable();
+
+    // Search
+    document.getElementById("searchInput").addEventListener("input", function () {
+      const q = this.value.toLowerCase();
+      const filtered = reports.filter(r =>
+        r.username.toLowerCase().includes(q) ||
+        r.disease.toLowerCase().includes(q) ||
+        r.confidence.toString().includes(q)
+      );
+      renderTable(filtered);
+    });
+
+    // Add
+    function addReport() {
+      const username = prompt("Enter farmer username:");
+      const disease = prompt("Enter uploaded disease:");
+      const confidence = prompt("Enter confidence %:");
+      if (username && disease && confidence) {
+        reports.push({ username, disease, confidence });
+        renderTable();
+      }
+    }
+
+    // Edit
+    function editReport(index) {
+      const r = reports[index];
+      const username = prompt("Edit farmer username:", r.username);
+      const disease = prompt("Edit uploaded disease:", r.disease);
+      const confidence = prompt("Edit confidence %:", r.confidence);
+      if (username && disease && confidence) {
+        reports[index] = { username, disease, confidence };
+        renderTable();
+      }
+    }
+
+    // Delete
+    function deleteReport(index) {
+      if (confirm("Delete this report?")) {
+        reports.splice(index, 1);
+        renderTable();
+      }
+    }
+
+    // Download PDF
+    function downloadPDF() {
+      const { jsPDF } = window.jspdf;
+      if (!jsPDF) { alert("jsPDF not loaded!"); return; }
+      const doc = new jsPDF();
+      doc.setFontSize(16);
+      doc.text("LeafGuard - Disease Reports", 14, 20);
+      const data = reports.map(r => [r.username, r.disease, r.confidence + "%"]);
+      doc.autoTable({
+        head: [["Farmer Username", "Uploaded Disease", "Confidence %"]],
+        body: data,
+        startY: 30,
+      });
+      doc.save("LeafGuard_Reports.pdf");
+    }
+    window.downloadPDF = downloadPDF;
+
+    // Particle animation
+    const bg = document.getElementById("bg-canvas");
+    const g = bg.getContext("2d");
+    function sizeCanvas() { bg.width = innerWidth; bg.height = innerHeight; }
+    sizeCanvas(); window.addEventListener("resize", sizeCanvas);
+    const particles = Array.from({ length: 60 }, () => ({
+      x: Math.random() * innerWidth,
+      y: Math.random() * innerHeight,
+      r: Math.random() * 2.2 + 1,
+      dx: (Math.random() - 0.5) * 0.6,
+      dy: (Math.random() - 0.5) * 0.6,
+      a: Math.random() * 0.5 + 0.25
+    }));
+    function draw() {
+      g.clearRect(0, 0, bg.width, bg.height);
+      particles.forEach(p => {
+        g.beginPath();
+        g.fillStyle = `rgba(134,239,172,${p.a})`;
+        g.shadowColor = "rgba(134,239,172,0.9)";
+        g.shadowBlur = 8;
+        g.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        g.fill();
+        p.x += p.dx; p.y += p.dy;
+        if (p.x < 0 || p.x > bg.width) p.dx *= -1;
+        if (p.y < 0 || p.y > bg.height) p.dy *= -1;
+      });
+      requestAnimationFrame(draw);
+    }
+    draw();
+  </script>
+</body>
+</html>

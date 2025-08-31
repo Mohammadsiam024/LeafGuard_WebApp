@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>LeafGuard – User Management</title>
+
+  <!-- TailwindCSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Anime.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+
+  <style>
+body {
+  background: linear-gradient(-45deg, #022c22, #065f46, #000000, #052e16);
+  background-size: 400% 400%;
+  animation: gradientShift 12s ease infinite;
+}
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+#bg-canvas {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: 0; pointer-events: none; background: transparent !important;
+}
+.nav-link {
+  position: relative;
+  transition: transform .25s ease, color .25s ease, text-shadow .25s ease;
+}
+.nav-link:hover {
+  transform: translateY(-1px) scale(1.06);
+  color: #86efac;
+  text-shadow: 0 0 10px rgba(134,239,172,.8);
+}
+.nav-link::after {
+  content: ""; position: absolute; left: 10%; right: 10%; bottom: -4px;
+  height: 2px; background: linear-gradient(90deg, rgba(134,239,172,0), rgba(134,239,172,1), rgba(134,239,172,0));
+  transform: scaleX(0); transform-origin: center; transition: transform .25s ease;
+}
+.nav-link:hover::after { transform: scaleX(1); }
+  </style>
+</head>
+
+<body class="h-screen overflow-x-hidden text-gray-200 font-sans flex flex-col">
+
+  <!-- Particle canvas -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Navbar -->
+  <nav class="fixed top-0 left-0 right-0 bg-black/60 backdrop-blur-md z-50 shadow-md">
+    <div class="max-w-7xl mx-auto flex items-center justify-between px-6 py-3">
+      <a href="/admin" class="text-2xl font-bold tracking-wide text-white" id="logo">LeafGuard 🌿</a>
+      <div class="hidden md:flex items-center gap-6">
+        <a class="nav-link text-gray-200" href="/admin">Home</a>
+        <a class="nav-link text-gray-200" href="/admin/users">Users</a>
+        <a class="nav-link text-gray-200" href="/logs">Logs</a>
+        <a class="nav-link text-gray-200" href="/knowledgebase">Knowledge Base</a>
+        <a class="nav-link text-gray-200" href="/retrain">Model Retrain</a>
+        <a class="nav-link text-gray-200" href="#">Settings</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <main class="flex-1 pt-28 px-6 max-w-7xl mx-auto w-full">
+    <h1 class="text-3xl font-bold text-green-400 mb-6">User Management 👤</h1>
+
+    <section class="bg-neutral-900/90 rounded-2xl shadow-lg p-6 opacity-0 chart-card">
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-sm">
+          <thead>
+            <tr class="bg-green-900/40 text-green-200">
+              <th class="px-4 py-2 text-left">ID</th>
+              <th class="px-4 py-2 text-left">Username</th>
+              <th class="px-4 py-2 text-left">Email</th>
+              <th class="px-4 py-2 text-left">Role</th>
+              <th class="px-4 py-2 text-left">Created At</th>
+              <th class="px-4 py-2 text-left">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+            <tr class="border-b border-gray-700 hover:bg-green-900/20">
+              <td class="px-4 py-2">{{ u.id }}</td>
+              <td class="px-4 py-2">{{ u.username }}</td>
+              <td class="px-4 py-2">{{ u.email }}</td>
+              <td class="px-4 py-2">
+                <select onchange="updateRole('{{ u.id }}', this.value)"
+                  class="bg-gray-900 border border-gray-600 rounded px-2 py-1">
+                  <option value="farmer" {% if u.role == 'farmer' %}selected{% endif %}>Farmer</option>
+                  <option value="researcher" {% if u.role == 'researcher' %}selected{% endif %}>Researcher</option>
+                  <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>Admin</option>
+                </select>
+              </td>
+              <td class="px-4 py-2">{{ u.created_at }}</td>
+              <td class="px-4 py-2 flex gap-2">
+                <button onclick="deleteUser('{{ u.id }}')" class="px-3 py-1 rounded bg-red-600 hover:bg-red-500 text-white shadow-md">Delete</button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-black/70 text-gray-500 text-center py-2 text-xs border-t border-gray-800">
+    &copy; 2025 LeafGuard • Admin Dashboard
+  </footer>
+
+  <!-- Axios -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+  <script>
+  // Update role
+  function updateRole(id, role) {
+    axios.post('/admin/update_role', {id: id, role: role})
+      .then(() => alert("Role updated!"))
+      .catch(() => alert("Error updating role"));
+  }
+
+  // Delete user
+  function deleteUser(id) {
+    if (confirm("Are you sure you want to delete this user?")) {
+      axios.post('/admin/delete_user', {id: id})
+        .then(() => location.reload())
+        .catch(() => alert("Error deleting user"));
+    }
+  }
+
+  // Animations
+  document.addEventListener("DOMContentLoaded", () => {
+    anime({ targets: "#logo", translateX: [-24, 0], opacity: [0, 1], duration: 1200, easing: "easeOutExpo" });
+    anime({ targets: ".chart-card", opacity:[0,1], translateY:[30,0], delay: 500, duration: 1000, easing:"easeOutCubic" });
+
+    // Background particles
+    const bg = document.getElementById("bg-canvas");
+    const g = bg.getContext("2d");
+    function sizeCanvas() { bg.width = innerWidth; bg.height = innerHeight; }
+    sizeCanvas(); window.addEventListener("resize", sizeCanvas);
+
+    const particles = Array.from({ length: 50 }, () => ({
+      x: Math.random() * innerWidth,
+      y: Math.random() * innerHeight,
+      r: Math.random() * 2 + 1,
+      dx: (Math.random() - 0.5) * 0.6,
+      dy: (Math.random() - 0.5) * 0.6,
+      a: Math.random() * 0.5 + 0.25
+    }));
+    function draw() {
+      g.clearRect(0, 0, bg.width, bg.height);
+      particles.forEach(p => {
+        g.beginPath();
+        g.fillStyle = `rgba(134,239,172,${p.a})`;
+        g.shadowColor = "rgba(134,239,172,0.9)";
+        g.shadowBlur = 8;
+        g.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        g.fill();
+        p.x += p.dx; p.y += p.dy;
+        if (p.x < 0 || p.x > bg.width) p.dx *= -1;
+        if (p.y < 0 || p.y > bg.height) p.dy *= -1;
+      });
+      requestAnimationFrame(draw);
+    }
+    draw();
+  });
+  </script>
+</body>
+</html>

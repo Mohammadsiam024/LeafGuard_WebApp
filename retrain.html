@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LeafGuard - Retrain Model</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-neutral-900 text-gray-200 font-sans flex flex-col items-center min-h-screen">
+
+  <h1 class="text-3xl font-bold text-green-400 mt-20">Retrain Model</h1>
+  <p class="text-gray-300 text-center mt-2 max-w-md">Upload a ZIP dataset containing class folders for retraining.</p>
+
+  <form id="retrainForm" class="flex flex-col gap-4 mt-6 bg-neutral-800 p-6 rounded-lg shadow-lg">
+    <label>Upload Dataset ZIP</label>
+    <input type="file" id="datasetInput" name="dataset" accept=".zip" required>
+    <button type="submit" class="bg-green-500 hover:bg-green-600 text-black font-bold py-2 px-4 rounded shadow">Start Retraining</button>
+    <div id="status" class="text-sm text-gray-300 mt-2"></div>
+  </form>
+
+  <script>
+    const form = document.getElementById("retrainForm");
+    const statusDiv = document.getElementById("status");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const files = document.getElementById("datasetInput").files;
+      if (files.length === 0) return;
+
+      const formData = new FormData();
+      formData.append("dataset", files[0]);
+
+      statusDiv.textContent = "Uploading and retraining... This may take a few minutes.";
+
+      try {
+        const response = await fetch("http://127.0.0.1:5000/retrain", {
+          method: "POST",
+          body: formData
+        });
+
+        const result = await response.json();
+        if (result.success) {
+          statusDiv.textContent = "Retraining completed successfully!";
+        } else {
+          statusDiv.textContent = "Error: " + result.message;
+        }
+      } catch (err) {
+        console.error(err);
+        statusDiv.textContent = "Error occurred during retraining.";
+      }
+    });
+  </script>
+
+</body>
+</html>

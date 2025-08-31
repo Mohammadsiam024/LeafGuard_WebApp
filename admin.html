@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>LeafGuard – Admin Dashboard</title>
+
+  <!-- TailwindCSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Anime.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+body {
+  background: linear-gradient(-45deg, #022c22, #065f46, #000000, #052e16);
+  background-size: 400% 400%;
+  animation: gradientShift 12s ease infinite;
+}
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+#bg-canvas {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: 0; pointer-events: none; background: transparent !important;
+}
+.nav-link {
+  position: relative;
+  transition: transform .25s ease, color .25s ease, text-shadow .25s ease;
+}
+.nav-link:hover {
+  transform: translateY(-1px) scale(1.06);
+  color: #86efac;
+  text-shadow: 0 0 10px rgba(134,239,172,.8);
+}
+.nav-link::after {
+  content: ""; position: absolute; left: 10%; right: 10%; bottom: -4px;
+  height: 2px; background: linear-gradient(90deg, rgba(134,239,172,0), rgba(134,239,172,1), rgba(134,239,172,0));
+  transform: scaleX(0); transform-origin: center; transition: transform .25s ease;
+}
+.nav-link:hover::after { transform: scaleX(1); }
+  </style>
+</head>
+
+<body class="h-screen overflow-hidden text-gray-200 font-sans flex flex-col">
+
+  <!-- Particle canvas -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Navbar -->
+  <nav class="fixed top-0 left-0 right-0 bg-black/60 backdrop-blur-md z-50 shadow-md">
+    <div class="max-w-7xl mx-auto flex items-center justify-between px-6 py-3">
+      <a href="#" class="text-2xl font-bold tracking-wide text-white" id="logo">LeafGuard 🌿</a>
+      <div class="hidden md:flex items-center gap-6">
+        <a class="nav-link text-gray-200" href="/admin">Home</a>
+        <a class="nav-link text-gray-200" href="/admin/users">Users</a>
+        <a class="nav-link text-gray-200" href="/logs">Logs</a>
+        <a class="nav-link text-gray-200" href="/knowledgebase">Knowledge Base</a>
+        <a class="nav-link text-gray-200" href="/retrain">Model Retrain</a>
+        <a class="nav-link text-gray-200" href="#">Settings</a>
+      </div>
+      <button id="menuBtn" class="md:hidden text-gray-200 text-2xl hover:text-green-300 transition">☰</button>
+    </div>
+    <div id="mobileMenu" class="hidden md:hidden bg-black/90 px-6 pb-3">
+        <a class="nav-link text-gray-200" href="/admin">Home</a>
+        <a class="nav-link text-gray-200" href="/admin/users">Users</a>
+        <a class="nav-link text-gray-200" href="/logs">Logs</a>
+        <a class="nav-link text-gray-200" href="/knowledgebase">Knowledge Base</a>
+        <a class="nav-link text-gray-200" href="/retrain">Model Retrain</a>
+        <a class="nav-link text-gray-200" href="#">Settings</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Dashboard Content -->
+  <main class="flex-1 overflow-hidden pt-32 px-6 flex flex-col">
+    <h1 class="text-3xl font-bold text-green-400 mb-6">Admin Dashboard 🛠️</h1>
+
+    <div class="max-w-7xl mx-auto w-full grid grid-cols-1 md:grid-cols-3 gap-6">
+      
+      <!-- User Stats Chart -->
+      <section class="bg-neutral-900/90 rounded-2xl shadow-lg p-6 opacity-0 chart-card">
+        <h2 class="text-lg font-bold text-green-300 mb-2">User Roles Overview</h2>
+        <div class="relative w-full h-64">
+          <canvas id="rolesChart"></canvas>
+        </div>
+      </section>
+
+      <!-- System Load Chart -->
+      <section class="bg-neutral-900/90 rounded-2xl shadow-lg p-6 opacity-0 chart-card">
+        <h2 class="text-lg font-bold text-green-300 mb-2">System Load</h2>
+        <div class="relative w-full h-64">
+          <canvas id="loadChart"></canvas>
+        </div>
+      </section>
+
+      <!-- Recent Activity -->
+      <section class="bg-neutral-900/90 rounded-2xl shadow-lg p-6 opacity-0 chart-card">
+        <h2 class="text-lg font-bold text-green-300 mb-2">Recent Activity</h2>
+        <ul class="text-sm space-y-2 text-gray-300">
+          <li>✔️ User <span class="text-green-400">Farmer01</span> registered</li>
+          <li>⚙️ System backup completed</li>
+          <li>📝 Researcher <span class="text-green-400">Dr. Green</span> submitted report</li>
+          <li>🔑 Admin <span class="text-green-400">Root</span> updated roles</li>
+        </ul>
+      </section>
+
+    </div>
+
+    <!-- User Management Table -->
+    <section class="max-w-7xl mx-auto w-full mt-8 bg-neutral-900/90 rounded-2xl shadow-lg p-6 opacity-0 chart-card">
+      <h2 class="text-lg font-bold text-green-300 mb-4">Manage Users</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-green-900/40 text-green-200">
+              <th class="px-4 py-2">ID</th>
+              <th class="px-4 py-2">Username</th>
+              <th class="px-4 py-2">Role</th>
+              <th class="px-4 py-2">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="border-b border-gray-700 hover:bg-green-900/20">
+              <td class="px-4 py-2">1</td>
+              <td class="px-4 py-2">Farmer01</td>
+              <td class="px-4 py-2">Farmer</td>
+              <td class="px-4 py-2 flex gap-2">
+                <button class="px-3 py-1 rounded bg-green-600 hover:bg-green-500 text-white shadow-md">Edit</button>
+                <button class="px-3 py-1 rounded bg-red-600 hover:bg-red-500 text-white shadow-md">Delete</button>
+              </td>
+            </tr>
+            <tr class="border-b border-gray-700 hover:bg-green-900/20">
+              <td class="px-4 py-2">2</td>
+              <td class="px-4 py-2">DrGreen</td>
+              <td class="px-4 py-2">Researcher</td>
+              <td class="px-4 py-2 flex gap-2">
+                <button class="px-3 py-1 rounded bg-green-600 hover:bg-green-500 text-white shadow-md">Edit</button>
+                <button class="px-3 py-1 rounded bg-red-600 hover:bg-red-500 text-white shadow-md">Delete</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-black/70 text-gray-500 text-center py-2 text-xs border-t border-gray-800">
+    &copy; 2025 LeafGuard • Admin Dashboard
+  </footer>
+
+  <script>
+  document.addEventListener("DOMContentLoaded", () => {
+    // Mobile menu
+    const menuBtn = document.getElementById("menuBtn");
+    const mobileMenu = document.getElementById("mobileMenu");
+    if (menuBtn) menuBtn.addEventListener("click", () => mobileMenu.classList.toggle("hidden"));
+
+    // Entrance animations
+    anime({ targets: "#logo", translateX: [-24, 0], opacity: [0, 1], duration: 1200, easing: "easeOutExpo" });
+    anime({ targets: ".chart-card", opacity:[0,1], translateY:[30,0], delay: anime.stagger(300, {start: 600}), duration: 1200, easing:"easeOutCubic" });
+
+    // Chart options
+    const options = {
+      responsive: true,
+      animation: { duration: 2500, easing: "easeOutQuart" },
+      plugins: {
+        legend: { labels: { color: "#e5e7eb" } }
+      },
+      scales: {
+        x: { ticks: { color: "#d1d5db" }, grid: { color: "rgba(255,255,255,0.08)" } },
+        y: { ticks: { color: "#d1d5db" }, grid: { color: "rgba(255,255,255,0.08)" }, beginAtZero: true }
+      }
+    };
+
+    // User roles pie chart
+    new Chart(document.getElementById("rolesChart"), {
+      type: "pie",
+      data: {
+        labels: ["Farmers", "Researchers", "Admins"],
+        datasets: [{
+          data: [15, 8, 2],
+          backgroundColor: ["rgba(34,197,94,0.85)", "rgba(16,185,129,0.85)", "rgba(239,68,68,0.85)"],
+          borderColor: "#000",
+          borderWidth: 1
+        }]
+      },
+      options: {...options, scales:{}}
+    });
+
+    // System load line chart
+    new Chart(document.getElementById("loadChart"), {
+      type: "line",
+      data: {
+        labels: ["00:00","04:00","08:00","12:00","16:00","20:00"],
+        datasets: [{
+          label: "Server Load (%)",
+          data: [20, 35, 50, 60, 40, 30],
+          borderColor: "rgba(34,197,94,1)",
+          backgroundColor: "rgba(34,197,94,0.3)",
+          fill: true,
+          tension: 0.4
+        }]
+      },
+      options
+    });
+
+    // Background particles
+    const bg = document.getElementById("bg-canvas");
+    const g = bg.getContext("2d");
+    function sizeCanvas() { bg.width = innerWidth; bg.height = innerHeight; }
+    sizeCanvas(); window.addEventListener("resize", sizeCanvas);
+
+    const particles = Array.from({ length: 60 }, () => ({
+      x: Math.random() * innerWidth,
+      y: Math.random() * innerHeight,
+      r: Math.random() * 2.2 + 1,
+      dx: (Math.random() - 0.5) * 0.6,
+      dy: (Math.random() - 0.5) * 0.6,
+      a: Math.random() * 0.5 + 0.25
+    }));
+    function draw() {
+      g.clearRect(0, 0, bg.width, bg.height);
+      particles.forEach(p => {
+        g.beginPath();
+        g.fillStyle = `rgba(134,239,172,${p.a})`;
+        g.shadowColor = "rgba(134,239,172,0.9)";
+        g.shadowBlur = 8;
+        g.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        g.fill();
+        p.x += p.dx; p.y += p.dy;
+        if (p.x < 0 || p.x > bg.width) p.dx *= -1;
+        if (p.y < 0 || p.y > bg.height) p.dy *= -1;
+      });
+      requestAnimationFrame(draw);
+    }
+    draw();
+  });
+  </script>
+</body>
+</html>
